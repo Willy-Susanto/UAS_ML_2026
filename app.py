@@ -186,11 +186,6 @@ with tab_regresi:
                     st.metric("Prediksi IPK (skala 0 sampai 4)", f"{ipk:.2f}")
                 if ipk < 0 or ipk > 4:
                     st.warning(f"Prediksi {ipk:.2f} berada di luar rentang IPK 0 sampai 4.")
-                st.info(
-                    "Prediksi ini bukan IPK resmi dan bukan jaminan akademik. "
-                    "Model memiliki galat rata rata sekitar 0,36 poin dan tidak lebih baik "
-                    "dari menebak rerata IPK, sehingga hasilnya hanya untuk ilustrasi tugas."
-                )
             except Exception as exc:
                 st.error(f"Prediksi gagal: {exc}")
 
