@@ -131,15 +131,6 @@ with st.sidebar:
         else:
             st.warning(f"{nama}: file belum ditemukan", icon="⚠️")
 
-    st.divider()
-    st.subheader("ℹ️ Tentang Aplikasi")
-    st.caption(
-        "Fitur: 32 jawaban Felder Silverman (skala 1 sampai 5). "
-        "Klasifikasi memprediksi sumbu Active Reflective, regresi memprediksi IPK. "
-        "Aplikasi tidak meminta identitas dan jawaban tidak disimpan."
-    )
-
-
 # HALAMAN UTAMA
 st.markdown('<div class="main-title">📚 Preferensi Belajar dan Prediksi IPK</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">UAS Pembelajaran Mesin, framework Felder Silverman</div>', unsafe_allow_html=True)
@@ -188,6 +179,6 @@ with tab_regresi:
                     st.warning(f"Prediksi {ipk:.2f} berada di luar rentang IPK 0 sampai 4.")
             except Exception as exc:
                 st.error(f"Prediksi gagal: {exc}")
-
+                
 st.divider()
 st.caption(" | ".join(f"© {nama} / {nim}" for nama, nim in ANGGOTA))
