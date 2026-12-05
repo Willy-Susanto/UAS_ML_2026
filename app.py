@@ -163,7 +163,6 @@ with tab_klasifikasi:
                 with st.container(border=True):
                     st.metric("Kategori (sumbu Active Reflective)", label)
                     st.write(PENJELASAN.get(label, ""))
-                st.caption("Hasil ini meniru aturan skoring survei dan bukan diagnosis gaya belajar.")
             except Exception as exc:
                 st.error(f"Prediksi gagal: {exc}")
 
