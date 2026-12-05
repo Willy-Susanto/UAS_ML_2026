@@ -1,10 +1,23 @@
 from pathlib import Path
+import math
 
 import joblib
 import pandas as pd
 import streamlit as st
 
-FOLDER = Path(__file__).parent
+
+FOLDER_APLIKASI = Path(__file__).resolve().parent
+
+DAFTAR_MODEL = {
+    "Klasifikasi": "Model_klasifikasi.joblib",
+    "Regresi": "Model_regresi.joblib",
+}
+
+ANGGOTA = [
+    ("Willy Susanto", "240712761"),
+    ("Roy Malvin", "240712848"),
+    ("Vincensius Bijann Gaudi Setiawan", "240712929"),
+]
 
 PERTANYAAN = {
     "FS_Q01": 'Saya memahami materi lebih cepat ketika dapat mendiskusikannya atau mengerjakan sesuatu secara aktif.',
@@ -50,16 +63,53 @@ PENJELASAN = {
 }
 
 
-@st.cache_resource
-def muat_model(nama):
-    for jalur in [FOLDER / nama, *FOLDER.glob(f"*/{nama}")]:
-        if jalur.exists():
-            return joblib.load(jalur)
-    st.error(f"File {nama} tidak ditemukan.")
-    st.stop()
+st.set_page_config(
+    page_title="UAS Pembelajaran Mesin",
+    page_icon="📚",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+    .main-title {font-size: 2.3rem; font-weight: 750; margin-bottom: .2rem;}
+    .subtitle {color: #687789; margin-bottom: 1.25rem;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
-def isi_jawaban(awalan):
+def cari_file(nama_file: str):
+    for path in [FOLDER_APLIKASI / nama_file, *sorted(FOLDER_APLIKASI.glob(f"*/{nama_file}"))]:
+        if path.is_file():
+            return path
+    return None
+
+
+@st.cache_resource(show_spinner=False)
+def muat_model(path_teks: str, waktu_modifikasi: int, ukuran_file: int):
+    try:
+        model = joblib.load(path_teks)
+        if not hasattr(model, "predict"):
+            return None, "Isi file bukan model yang mempunyai metode predict()."
+        if getattr(model, "n_features_in_", len(PERTANYAAN)) != len(PERTANYAAN):
+            return None, f"Model membutuhkan {model.n_features_in_} fitur, sedangkan aplikasi mengirim {len(PERTANYAAN)}."
+        return model, None
+    except Exception as exc:
+        return None, f"Gagal memuat model: {exc}"
+
+
+def ambil_model(nama_file: str):
+    path = cari_file(nama_file)
+    if path is None:
+        return None, f"File tidak ditemukan: {nama_file}"
+    data_file = path.stat()
+    return muat_model(str(path), data_file.st_mtime_ns, data_file.st_size)
+
+
+def isi_jawaban(awalan: str) -> pd.DataFrame:
     jawaban = {}
     for kode, teks in PERTANYAAN.items():
         jawaban[kode] = st.select_slider(
@@ -72,44 +122,78 @@ def isi_jawaban(awalan):
     return pd.DataFrame([jawaban])[list(PERTANYAAN)]
 
 
-def tab_klasifikasi():
-    st.subheader("Klasifikasi preferensi belajar")
-    st.caption("Framework Felder Silverman, sumbu Active Reflective. Jawab 32 pernyataan dengan skala 1 sampai 5.")
-    model = muat_model("Model_klasifikasi.joblib")
-    X = isi_jawaban("k")
-
-    if st.button("Prediksi kategori", key="k_tombol"):
-        label = model.predict(X)[0]
-        st.success(f"Kategori prediksi: **{label}** (Felder Silverman, Active Reflective)")
-        st.write(PENJELASAN[label])
-        st.caption("Hasil ini meniru aturan skoring survei dan bukan diagnosis gaya belajar.")
-
-
-def tab_regresi():
-    st.subheader("Prediksi IPK")
-    st.caption("Framework Felder Silverman. Jawab 32 pernyataan dengan skala 1 sampai 5.")
-    model = muat_model("Model_regresi.joblib")
-    X = isi_jawaban("r")
-
-    if st.button("Prediksi IPK", key="r_tombol"):
-        ipk = float(model.predict(X)[0])
-        if ipk < 0 or ipk > 4:
-            st.warning(f"Prediksi {ipk:.2f} berada di luar rentang IPK 0 sampai 4.")
+# SIDEBAR
+with st.sidebar:
+    st.subheader("📁 Status Model")
+    for nama, nama_file in DAFTAR_MODEL.items():
+        if cari_file(nama_file):
+            st.success(f"{nama}: file tersedia", icon="✅")
         else:
-            st.success(f"Prediksi IPK: **{ipk:.2f}** (skala 0 sampai 4)")
-        st.info(
-            "Prediksi ini bukan IPK resmi dan bukan jaminan akademik. "
-            "Model memiliki galat rata rata sekitar 0,36 poin dan tidak lebih baik "
-            "dari menebak rerata IPK, sehingga hasilnya hanya untuk ilustrasi tugas."
-        )
+            st.warning(f"{nama}: file belum ditemukan", icon="⚠️")
+
+    st.divider()
+    st.subheader("ℹ️ Tentang Aplikasi")
+    st.caption(
+        "Fitur: 32 jawaban Felder Silverman (skala 1 sampai 5). "
+        "Klasifikasi memprediksi sumbu Active Reflective, regresi memprediksi IPK. "
+        "Aplikasi tidak meminta identitas dan jawaban tidak disimpan."
+    )
 
 
-st.set_page_config(page_title="UAS Pembelajaran Mesin", layout="centered")
-st.title("Preferensi Belajar dan Prediksi IPK")
-st.write("Aplikasi tidak meminta identitas. Jawaban tidak disimpan.")
+# HALAMAN UTAMA
+st.markdown('<div class="main-title">📚 Preferensi Belajar dan Prediksi IPK</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitle">UAS Pembelajaran Mesin, framework Felder Silverman</div>', unsafe_allow_html=True)
 
-tab1, tab2 = st.tabs(["Klasifikasi", "Regresi"])
-with tab1:
-    tab_klasifikasi()
-with tab2:
-    tab_regresi()
+tab_klasifikasi, tab_regresi = st.tabs(["🧭 Klasifikasi", "🎓 Regresi"])
+
+with tab_klasifikasi:
+    st.subheader("Jawab 32 Pernyataan")
+    X_klasifikasi = isi_jawaban("k")
+    tombol_klasifikasi = st.button("🔍 Prediksi Kategori", type="primary", use_container_width=True, key="k_tombol")
+
+    if tombol_klasifikasi:
+        model, pesan_error = ambil_model(DAFTAR_MODEL["Klasifikasi"])
+        if pesan_error:
+            st.error(pesan_error)
+        else:
+            try:
+                label = str(model.predict(X_klasifikasi)[0])
+                st.divider()
+                st.subheader("Hasil Prediksi Kategori")
+                with st.container(border=True):
+                    st.metric("Kategori (sumbu Active Reflective)", label)
+                    st.write(PENJELASAN.get(label, ""))
+                st.caption("Hasil ini meniru aturan skoring survei dan bukan diagnosis gaya belajar.")
+            except Exception as exc:
+                st.error(f"Prediksi gagal: {exc}")
+
+with tab_regresi:
+    st.subheader("Jawab 32 Pernyataan")
+    X_regresi = isi_jawaban("r")
+    tombol_regresi = st.button("🔍 Prediksi IPK", type="primary", use_container_width=True, key="r_tombol")
+
+    if tombol_regresi:
+        model, pesan_error = ambil_model(DAFTAR_MODEL["Regresi"])
+        if pesan_error:
+            st.error(pesan_error)
+        else:
+            try:
+                ipk = float(model.predict(X_regresi)[0])
+                if not math.isfinite(ipk):
+                    raise ValueError("Prediksi IPK bukan angka yang valid.")
+                st.divider()
+                st.subheader("Hasil Prediksi IPK")
+                with st.container(border=True):
+                    st.metric("Prediksi IPK (skala 0 sampai 4)", f"{ipk:.2f}")
+                if ipk < 0 or ipk > 4:
+                    st.warning(f"Prediksi {ipk:.2f} berada di luar rentang IPK 0 sampai 4.")
+                st.info(
+                    "Prediksi ini bukan IPK resmi dan bukan jaminan akademik. "
+                    "Model memiliki galat rata rata sekitar 0,36 poin dan tidak lebih baik "
+                    "dari menebak rerata IPK, sehingga hasilnya hanya untuk ilustrasi tugas."
+                )
+            except Exception as exc:
+                st.error(f"Prediksi gagal: {exc}")
+
+st.divider()
+st.caption(" | ".join(f"© {nama} / {nim}" for nama, nim in ANGGOTA))
