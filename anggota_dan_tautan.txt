@@ -1,0 +1,14 @@
+Anggota dan Pembagian Tugas
+
+1. Willy Susanto (240712761)
+Laporan, aplikasi Streamlit (tab Klasifikasi dan Regresi), repository,deployment, README, dan ZIP
+
+2. Roy Malvin (240712848)
+Proyek A Klasifikasi: cleaning, perhitungan label, EDA, pelatihan dan evaluasi SVM dan Random Forest
+
+3. Vincensius Bijann Gaudi Setiawan (240712929)
+Proyek B Regresi: cleaning IPK, EDA, pelatihan dan evaluasi Linear Regression dan Random Forest
+
+Tautan
+Repository         : github.com/Willy-Susanto/UAS_ML_2026 
+Aplikasi Streamlit : uasml2026.streamlit.app
